@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Interactive thermal spray demo. Explore synthetic particle temperature and speed in 2D and 3D. No sign-in required.">
+  <meta name="theme-color" content="#0c3445">
+  <title>SprayLab · 热喷涂模拟器</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="plot.js" defer></script>
+  <script src="demo.js" defer></script>
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+  <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 1.2 7"/></symbol>
+  <symbol id="temp" viewBox="0 0 24 24"><path d="M9 13.3V5a3 3 0 0 1 6 0v8.3a5 5 0 1 1-6 0ZM12 9v8"/><circle cx="12" cy="17" r="1"/></symbol>
+  <symbol id="speed" viewBox="0 0 24 24"><path d="M3.5 18a10 10 0 1 1 17 0ZM12 14l5-6M5 11h2m5-6v2"/><circle cx="12" cy="14" r="1.2"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><img src="mark.svg" width="36" height="36" alt="">SprayLab</div>
+    <span class="subtitle" data-en="Thermal spray simulator">热喷涂模拟器</span>
+    <div class="badge" data-en="Synthetic data">模拟数据</div>
+    <button id="language"><svg><use href="#globe"/></svg><span>English</span></button>
+    <button id="export-csv" class="primary"><svg><use href="#export"/></svg><span data-en="Export CSV">导出 CSV</span></button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel inputs" aria-labelledby="params">
+    <div class="row">
+      <h1 id="params"><svg><use href="#adjust"/></svg><span data-en="Process settings">工艺参数</span></h1>
+      <button id="reset-all" class="quiet"><svg><use href="#reset"/></svg><span data-en="Reset">重置</span></button>
+    </div>
+    <div id="presets" class="segments">
+      <button data-case="0" data-en="Standard">标准</button>
+      <button data-case="1" data-en="High current">高电流</button>
+      <button data-case="2" data-en="Long reach">远喷距</button>
+    </div>
+    <div id="knobs"></div>
+    <button id="pin"><svg><use href="#target"/></svg><span data-en="Set current values as reference">将当前值设为对照</span></button>
+  </section>
+  <section class="readings">
+    <button class="metric panel" data-metric="0" aria-pressed="true">
+      <span class="metric-top"><svg><use href="#temp"/></svg><span data-en="Particle temperature">粒子温度</span><i></i></span>
+      <span class="amount"><b></b> °C</span>
+      <span class="compare"><span data-en="vs. reference">相较对照</span> <strong></strong></span>
+    </button>
+    <button class="metric panel" data-metric="1" aria-pressed="false">
+      <span class="metric-top"><svg><use href="#speed"/></svg><span data-en="Particle speed">粒子速度</span><i></i></span>
+      <span class="amount"><b></b> m/s</span>
+      <span class="compare"><span data-en="vs. reference">相较对照</span> <strong></strong></span>
+    </button>
+  </section>
+  <section class="panel chart" id="chart" aria-labelledby="plot-title">
+    <div class="row chart-tools">
+      <h2><svg><use href="#layers"/></svg><span id="plot-title"></span></h2>
+      <div class="segments"><button data-dim="2">2D</button><button data-dim="3" aria-pressed="true">3D</button></div>
+      <button id="camera" class="box"><svg><use href="#reset"/></svg></button>
+      <button id="enlarge" class="box"><svg><use href="#expand"/></svg></button>
+    </div>
+    <div id="plot" role="img" aria-labelledby="plot-title" aria-describedby="hint"></div>
+    <div id="probe"><span id="probe-label"></span><span id="coordinates"></span><span id="outputs"></span></div>
+    <p id="hint"></p>
+  </section>
+</main>
+<footer class="wrap">
+  <span><svg><use href="#help"/></svg><span data-en="All values use illustrative formulas. Do not use them to set up equipment.">所有数值由演示公式生成，不可用于设置真实设备。</span></span>
+  <a href="https://github.com/Lyzbn/SprayLab-Web" rel="noreferrer" target="_blank">GitHub ↗</a>
+</footer>
+<span id="message" role="status"></span>
+<noscript>请启用 JavaScript。 Please enable JavaScript.</noscript>
+</body>
+</html>
